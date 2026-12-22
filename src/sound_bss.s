@@ -8,4 +8,5 @@ sndbusy: .ds.b	1
 sndinit: .ds.b	1
 pcmon:	.ds.b	1
 	.even
+pcmthr:	.ds.w	10
 pcmdir:	.ds.l	2*2*NPCM

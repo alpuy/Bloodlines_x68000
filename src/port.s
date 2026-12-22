@@ -139,6 +139,9 @@ x_start:
 	move.w	%d0,cpuspd
 	cmpi.w	#CPUTHR,%d0
 	scs	slowcpu
+	move.l	#HBLAT,%d1		| lineas que tarda en llegar un cambio de sombra
+	divu.w	%d0,%d1
+	move.w	%d1,hlead
 	lea	cramold,%a0		| obliga a convertir todo la primera vez
 	move.w	#6*32-1,%d0
 14:	move.l	#0xffffffff,(%a0)+
@@ -352,13 +355,22 @@ rg_sh:	tst.b	inhint
 	addq.w	#4,%d1
 	move.w	%d1,BGSC+0x0c
 	jbra	ctrl_x
-1:
-	jbsr	pal_hw
+1:	move.w	r12top,%d1
+	eor.w	%d0,%d1
+	btst	#3,%d1
+	jbeq	1f
+	st	shchg
+1:	jbsr	pal_hw
 	jbra	ctrl_x
 rg_sat:	tst.b	inhint
 	jbeq	1f
 	move.w	%d0,sat2
-	move.w	curline,sat2line
+	move.w	hlead,sat2line
+	tst.b	shchg
+	jbne	2f
+	clr.w	sat2line
+2:	move.w	curline,%d0
+	add.w	%d0,sat2line
 	jbra	ctrl_x
 1:	move.w	%d0,sat1
 	jbra	ctrl_x
@@ -368,18 +380,23 @@ calc_vc:
 	moveq	#0,%d0
 	btst	#6,regs+3
 	jbeq	9f
+	tst.b	blank			| encendida, pero aun sin dibujar
+	jbne	9f
 	moveq	#0x4f,%d0
 	move.w	regs+18*2,%d1
 	bclr	#7,%d1
 	jbne	2f
 	lsl.w	#3,%d1			| ventana arriba: lineas < n*8
 	cmp.w	curline,%d1
-	jbls	9f
+	jbls	8f
 	jbra	3f
 2:	lsl.w	#3,%d1			| ventana abajo: lineas >= n*8
 	cmp.w	curline,%d1
-	jbhi	9f
+	jbhi	8f
 3:	moveq	#0x6f,%d0
+8:	tst.b	maskm
+	jbeq	9f
+	ori.w	#0x1e00,%d0		| semitransparencia entre paginas graficas
 9:	rts
 
 ctrl_l:	swap	%d0
@@ -421,6 +438,11 @@ data_w:	movem.l	%d0-%d2/%a0,-(%sp)
 	andi.w	#511,%d0
 	cmpi.w	#4,%d1			| solo columna 0
 	jbcc	9f
+	tst.b	shchg			| la sombra cambia en esta linea: junto con la paleta
+	jbeq	4f
+	st	scrpend
+	jbra	9f
+4:
 	tst.w	%d1
 	jbne	3f
 	move.w	%d0,CRTC+0x1a
@@ -462,6 +484,7 @@ mark:	movem.l	%d0-%d7/%a0-%a5,-(%sp)
 	move.l	%d2,%d0
 	lsr.l	#5,%d0			| d0..d1 tiles
 	move.w	frame,%d3
+	move.w	%d3,laststamp
 	lea	stamp,%a0
 	adda.w	%d0,%a0
 	adda.w	%d0,%a0
@@ -601,7 +624,22 @@ dma_inc:
 	jbne	1f
 	cmpi.w	#256,%d3
 	jbcc	1f
-	move.w	%d1,%d2			| tabla de scroll horizontal
+	lea	hpend,%a1		| tabla de scroll horizontal
+	btst	#1,%d1
+	jbeq	11f
+	addq.l	#8,%a1
+11:	tst.b	late
+	jbeq	13f
+	tst.l	(%a1)
+	jbeq	12f
+	cmp.w	4(%a1),%d1
+	jbne	14f
+12:	move.l	%a4,(%a1)		| paso sin dibujo: se copiara cuando haga falta
+	move.w	%d1,4(%a1)
+	move.w	%d3,6(%a1)
+	jbra	9f
+13:	clr.l	(%a1)
+14:	move.w	%d1,%d2
 	adda.l	%d2,%a0
 	move.w	%d3,%d4
 	lsr.w	#3,%d4
@@ -975,6 +1013,8 @@ x_vsall:				| todas las columnas = F530, plano B = -32
 	move.w	#-32,%d0
 	move.l	%d0,vsram
 	rts
+x_vs20:	move.l	GRAM+0xF530,vsram	| de las 20 columnas solo se usa la primera
+	rts
 x_vscopy:				| 20 columnas desde a1: se usa la primera
 	movem.l	%d0-%d1,-(%sp)
 	tst.b	inhint
@@ -1140,17 +1180,40 @@ pal_hw:	movem.l	%d0-%d7/%a0-%a4,-(%sp)
 	btst	#3,regs+12*2+1
 	jbeq	1f
 	lea	256(%a4),%a0
-1:	lea	GPAL,%a1
-	lea	SPAL+0x20,%a2
-	moveq	#3,%d0
-2:	movem.l	(%a0)+,%d1-%d7/%a3
-	movem.l	%d1-%d7/%a3,(%a1)
-	movem.l	%d1-%d7/%a3,(%a2)
-	clr.w	(%a2)			| color 0 transparente en sprites y BG
-	lea	32(%a1),%a1
-	lea	32(%a2),%a2
-	dbra	%d0,2b
+1:	tst.b	scrpend
+	jbeq	3f
+	jbsr	scr_fl
+3:	movea.l	%a0,%a3
+	tst.b	maskm			| mascara de luz: los planos con brillo normal
+	jbeq	4f
+	lea	128(%a4),%a0
+4:	lea	GPAL,%a1
+	.irp	k,0,32,64,96
+	movem.l	(%a0)+,%d0-%d7
+	movem.l	%d0-%d7,\k(%a1)
+	.endr
+	lea	SPAL+0x20,%a1
+	.irp	k,0,32,64,96
+	movem.l	(%a3)+,%d0-%d7
+	andi.l	#0x0000ffff,%d0		| color 0 transparente en sprites y BG
+	movem.l	%d0-%d7,\k(%a1)
+	.endr
 	movem.l	(%sp)+,%d0-%d7/%a0-%a4
+	rts
+| scroll vertical aplazado
+scr_fl:	movem.l	%d0-%d1,-(%sp)
+	clr.b	scrpend
+	move.l	vsram,%d0
+	andi.l	#0x01ff01ff,%d0
+	move.w	%d0,%d1
+	swap	%d0
+	move.w	%d0,CRTC+0x1a
+	move.w	%d0,CRTC+0x1e
+	move.w	%d1,CRTC+0x22
+	move.w	%d1,CRTC+0x26
+	move.w	%d0,BGSC+2
+	move.w	%d1,BGSC+6
+	movem.l	(%sp)+,%d0-%d1
 	rts
 | convierte solo los colores que han cambiado
 pal_sync:
@@ -1277,7 +1340,10 @@ x_rfast:
 	move.w	%sr,-(%sp)
 	jmp	GRAM+0xAA00
 5:	clr.b	inhint
-	tst.b	paldirty
+	tst.b	scrpend
+	jbeq	8f
+	jbsr	scr_fl
+8:	tst.b	paldirty
 	jbne	6f
 	move.w	r12now,%d0
 	cmp.w	r12top,%d0
@@ -1320,6 +1386,11 @@ frame_arm:
 	btst	#4,regs+1
 	jbeq	1f
 	move.w	regs+10*2,%d0
+	tst.b	shchg			| cambio de sombra a media pantalla: se adelanta
+	jbeq	1f
+	cmp.w	hlead,%d0
+	jbls	1f
+	sub.w	hlead,%d0
 1:	move.w	%d0,hline
 	clr.w	curline
 	movea.l	evlist,%a0
@@ -1358,7 +1429,7 @@ x_vbl_entry:
 	addq.w	#1,vblcnt
 	move.l	%d0,-(%sp)
 	tst.b	palhint			| la paleta cambio a mitad de pantalla?
-	jbeq	1f
+	jbeq	6f
 	clr.b	palhint
 	movem.l	%d7/%a0-%a1,-(%sp)
 	lea	cramtop,%a0
@@ -1369,6 +1440,8 @@ x_vbl_entry:
 	movem.l	(%sp)+,%d7/%a0-%a1
 	move.w	r12top,regs+12*2
 	jbsr	pal_hw
+	jbra	1f
+6:	clr.b	shchg
 1:	tst.l	evlist
 	jbeq	2f
 	jbsr	frame_arm
@@ -1436,26 +1509,50 @@ x_commit:
 	jbcc	1f
 	rts
 1:	clr.b	skipd
+	lea	hpend,%a1		| scroll aplazado
+	jbsr	hp_run
+	addq.l	#8,%a1
+	jbsr	hp_run
+	jbsr	mask_chk
 	jbsr	build_events
 	tst.b	paldirty
 	jbeq	1f
 	clr.b	paldirty
 	jbsr	pal_text
 	jbsr	pal_hw
+1:	btst	#6,regs+3
+	jbne	1f
+	st	blank			| pantalla apagada: todo queda en cola y se dibuja al encenderla
+	jbsr	frame_arm
+	rts
 1:	jbsr	frame_arm
 	jbsr	sprites
 	move.w	%sr,-(%sp)
 	move.w	#0x2500,%sr		| el dibujo puede ser interrumpido
 	move.w	#-1,memokey
-	jbsr	vis_update
+	tst.b	blank
+	jbeq	1f
+	move.l	cqp,%d0
+	subi.l	#cellq+2*2500,%d0
+	jbcs	1f
+	jbsr	rebuild
+1:	jbsr	vis_update
 	jbsr	draw_cells
 	jbsr	bg_trim
 	move.w	#-1,memokey
 	move.w	(%sp)+,%sr
+	tst.b	blank
+	jbeq	1f
+	clr.b	blank
+	clr.w	curline			| encendido inmediato, con la ventana del principio
+	jbsr	calc_vc
+	move.w	%d0,VCR2
+1:
 	addq.w	#1,frame
 	jbne	9f
 | el contador dio la vuelta: invalidar cache
 	move.w	#1,frame
+	clr.w	laststamp
 	lea	stamp,%a0
 	move.w	#1023,%d0
 2:	clr.l	(%a0)+
@@ -1470,6 +1567,77 @@ x_commit:
 4:	clr.l	(%a0)+
 	dbra	%d0,4b
 9:	rts
+
+hp_run:	move.l	(%a1),%d0
+	jbeq	2f
+	clr.l	(%a1)
+	movea.l	%d0,%a2
+	moveq	#0,%d0
+	move.w	4(%a1),%d0
+	lea	VRAM,%a0
+	adda.l	%d0,%a0
+	move.w	6(%a1),%d0
+1:	move.w	(%a2)+,(%a0)+
+	addq.l	#2,%a0
+	dbra	%d0,1b
+2:	rts
+
+| ------------------------------------------------ mascara de luz (modo sombra a pantalla completa)
+| Si el juego oscurece todo el cuadro y el plano B esta vacio, sus celdas prioritarias
+| solo iluminan. La pagina del plano B pasa delante: codigo impar = mezcla con negro (mitad
+| de brillo), codigo 0 = transparente (brillo normal).
+	.equ	HBLAT,47000
+	.equ	MASKC,0x41		| color 0x40: fuera de los 64 del juego
+mask_chk:
+	btst	#4,regs+1		| con efectos de linea la sombra es por zonas
+	jbne	1f
+	btst	#3,r12top+1
+	jbeq	1f
+	movem.l	VRAM,%d0-%d7		| tile 0 vacio?
+	.irp	x,%d1,%d2,%d3,%d4,%d5,%d6,%d7
+	or.l	\x,%d0
+	.endr
+	jbne	1f
+	moveq	#-1,%d0
+	jbra	2f
+1:	moveq	#0,%d0
+2:	cmp.b	maskm,%d0
+	jbeq	9f
+	move.b	%d0,maskm
+	st	paldirty
+	move.w	#0x12E4,%d1
+	tst.b	%d0
+	jbeq	3f
+	move.w	#0x124E,%d1		| pagina 1 delante
+3:	move.w	%d1,VCR1
+	move.w	#1,GPAL+(MASKC-1)*2
+	lea	stale+4096,%a0		| todo el plano B por dibujar
+	move.w	#1023,%d1
+	moveq	#-1,%d0
+4:	move.l	%d0,(%a0)+
+	dbra	%d1,4b
+	lea	visx+64,%a0
+	lea	visy+64,%a1
+	moveq	#15,%d1
+5:	clr.l	(%a0)+
+	clr.l	(%a1)+
+	dbra	%d1,5b
+	move.w	#-1,visreg+8
+9:	rts
+| a1 pagina, d0 desplazamiento, d5 entrada
+draw_mask:
+	adda.l	%d0,%a1
+	moveq	#0,%d0
+	tst.w	%d5
+	jbmi	1f
+	move.l	#MASKC*0x10001,%d0
+1:	move.l	%d0,%d1
+	move.l	%d0,%d2
+	move.l	%d0,%d3
+	.irp	k,0,1024,2048,3072,4096,5120,6144,7168
+	movem.l	%d0-%d3,\k(%a1)
+	.endr
+	rts
 
 | ------------------------------------------------ lista de cambios de scroll por linea
 | entrada: {linea, scrollA, scrollB, ventana}
@@ -1612,9 +1780,11 @@ sprites:
 	jbsr	sat_walk
 	move.w	yhi,ylo
 	move.w	#0x7fff,yhi
-	move.w	sat2,%d0
 	clr.w	sat2line
+	jbsr	sat_walk2
+	jbra	2f
 1:	jbsr	sat_walk
+2:
 | rellena el resto con sprites apagados
 	moveq	#0,%d6
 	move.w	#128,%d6
@@ -1674,6 +1844,51 @@ sw_skip:
 	dbra	%d7,sw_next
 sw_x:	rts
 
+| zona inferior: el VDP guarda Y, tamano y enlace de la tabla activa durante la
+| transferencia (sat1); de la nueva (sat2) solo lee X y el dibujo
+sat_walk2:
+	moveq	#9,%d1
+	moveq	#0x7f,%d0
+	and.w	sat1,%d0
+	lsl.l	%d1,%d0
+	lea	VRAM,%a5
+	adda.l	%d0,%a5
+	moveq	#0x7f,%d0
+	and.w	sat2,%d0
+	lsl.l	%d1,%d0
+	lea	VRAM,%a3
+	adda.l	%d0,%a3
+	moveq	#79,%d7
+	moveq	#0,%d6
+1:	lsl.w	#3,%d6
+	lea	(%a3,%d6.w),%a4
+	move.w	(%a5,%d6.w),%d1
+	andi.w	#0x3ff,%d1
+	subi.w	#112,%d1
+	move.w	6(%a4),%d0
+	andi.w	#0x1ff,%d0
+	subi.w	#112,%d0
+	moveq	#0,%d2
+	move.b	2(%a5,%d6.w),%d2
+	cmpi.w	#240,%d1
+	jbge	2f
+	cmpi.w	#-16,%d1
+	jble	2f
+	cmpi.w	#336,%d0
+	jbge	2f
+	cmpi.w	#-16,%d0
+	jble	2f
+	movem.l	%a3/%a5,-(%sp)
+	jbsr	sw_one
+	movem.l	(%sp)+,%a3/%a5
+	tst.w	sprleft
+	jbeq	3f
+2:	move.b	3(%a5,%d6.w),%d6
+	andi.w	#0x7f,%d6
+	jbeq	3f
+	dbra	%d7,1b
+3:	rts
+
 	.macro	SPRSLOT skip
 	moveq	#0,%d3
 	move.w	%d5,%d3
@@ -1681,64 +1896,63 @@ sw_x:	rts
 	add.w	%d2,%d3
 	add.w	%d2,%d3
 	lea	slotof,%a0
-	adda.l	%d3,%a0
-	move.w	(%a0),%d3
+	move.w	(%a0,%d3.l),%d3		| patron + 1
 	jbeq	7f
-	subq.w	#1,%d3
-	lea	slotst,%a1
+	lea	slotst-2,%a1
 	adda.w	%d3,%a1
 	adda.w	%d3,%a1
 	move.w	(%a1),%d4
+	cmp.w	laststamp,%d4		| ningun tile ha cambiado desde que se comprobo
+	jbcc	9f
 	lea	stamp,%a2
 	adda.w	%d2,%a2
 	adda.w	%d2,%a2
-	cmp.w	(%a2),%d4
+	cmp.w	(%a2)+,%d4
 	jbcs	7f
 	btst	#1,%d5
 	jbeq	8f
-	cmp.w	2(%a2),%d4
-	jbcs	7f
-	btst	#0,%d5
-	jbeq	9f
-	adda.w	spr_h,%a2
-	adda.w	spr_h,%a2
 	cmp.w	(%a2),%d4
 	jbcs	7f
-	cmp.w	2(%a2),%d4
-	jbcs	7f
-	jbra	9f
 8:	btst	#0,%d5
-	jbeq	9f
+	jbeq	11f
 	adda.w	spr_h,%a2
 	adda.w	spr_h,%a2
+	cmp.w	-2(%a2),%d4
+	jbcs	7f
+	btst	#1,%d5
+	jbeq	11f
 	cmp.w	(%a2),%d4
 	jbcs	7f
+11:	move.w	frame,(%a1)		| comprobado en este cuadro
 9:	move.w	frame,NSLOT*2(%a1)	| slotuse
-	addq.w	#1,%d3
-	move.w	spr_a,%d4
 	jbra	10f
 7:	move.w	spr_a,%d4
 	jbsr	getslot			| d3 = numero de patron, o <0
 	tst.w	%d3
 	jbmi	\skip
-10:
-	move.w	%d0,(%a6)+
+10:	move.w	%d0,(%a6)+
 	move.w	%d1,(%a6)+
-	move.w	%d4,%d2			| volteos y paleta
-	andi.w	#0x1800,%d2
-	lsl.w	#3,%d2
+	or.w	spr_at,%d3		| volteos y paleta
+	move.w	%d3,(%a6)+
+	move.w	spr_at+2,(%a6)+		| prioridad
+	move.w	spr_a,%d4
+	.endm
+
+	.macro	SPRATTR			| d4 atributo -> palabras fijas del sprite (usa d3,d5)
+	move.w	%d4,%d3
+	andi.w	#0x1800,%d3
+	lsl.w	#3,%d3
 	move.w	%d4,%d5
 	lsr.w	#5,%d5
 	andi.w	#0x300,%d5
 	addi.w	#0x100,%d5
-	or.w	%d5,%d2
-	or.w	%d3,%d2
-	move.w	%d2,(%a6)+
-	moveq	#1,%d2
+	or.w	%d5,%d3
+	move.w	%d3,spr_at
+	moveq	#1,%d3
 	tst.w	%d4
 	jbpl	6f
-	moveq	#3,%d2
-6:	move.w	%d2,(%a6)+
+	moveq	#3,%d3
+6:	move.w	%d3,spr_at+2
 	.endm
 
 | un sprite: d0 x, d1 y, d2 tamano, a4 entrada
@@ -1765,7 +1979,7 @@ sw_one:	andi.w	#0x0f,%d2
 	jbeq	1f
 	subq.w	#8,%d1
 	jble	2f
-1:	moveq	#0,%d3
+1:	SPRATTR
 	lea	sform(%pc),%a0
 	move.b	(%a0,%d2.w),%d5
 	ext.w	%d5
@@ -1794,6 +2008,7 @@ sw_big:	movem.l	%d6-%d7,-(%sp)
 	move.w	%d1,spr_y
 	move.w	%d2,spr_w
 	moveq	#0,%d6			| columna
+	SPRATTR
 so_col:	move.w	%d6,%d0
 	move.w	spr_w,%d1
 	sub.w	%d6,%d1			| columnas que quedan
@@ -1981,13 +2196,6 @@ gs_col:	.rept	8
 | ------------------------------------------------ region visible de cada plano (celdas)
 | al cambiar, dibuja las celdas pendientes que entran en pantalla
 vis_update:
-	cmpi.w	#9,GRAM+0x9002		| durante la carga se dibuja todo
-	jbne	1f
-	cmpi.w	#4,GRAM+0x90d0
-	jbcc	2f
-1:	st	vshint
-	st	winhint
-2:
 	movea.l	evlist,%a0		| scroll horizontal igual en todas las lineas?
 	move.w	2(%a0),%d0
 	move.w	4(%a0),%d1
@@ -2153,6 +2361,77 @@ vis_plane:
 	movem.l	(%sp)+,%d0-%d7/%a0-%a6
 	rts
 
+| tras una carga ha cambiado casi todo: se rehacen las listas de una vez y todo queda
+| pendiente; vis_update dibuja lo visible y fill_step el resto en el tiempo muerto
+rebuild:
+	movea.l	tqr,%a4			| tiles cambiados: solo importan los que tienen copia en BG
+	lea	tdirty,%a5
+	lea	bgslot,%a3
+1:	cmpa.l	tqp,%a4
+	jbcc	2f
+	moveq	#0,%d0
+	move.w	(%a4)+,%d0
+	clr.b	(%a5,%d0.w)
+	tst.b	(%a3,%d0.w)
+	jbeq	1b
+	movem.l	%a3-%a5,-(%sp)
+	jbsr	bg_upload
+	movem.l	(%sp)+,%a3-%a5
+	jbra	1b
+2:	move.l	#tileq,tqp
+	move.l	#tileq,tqr
+	clr.w	curnode
+	clr.w	starve
+	move.l	#cellq,cqp
+	lea	head,%a0
+	move.w	#1023,%d0
+3:	clr.l	(%a0)+
+	dbra	%d0,3b
+	lea	linked,%a0
+	lea	cdirty,%a1
+	lea	stale,%a2
+	moveq	#-1,%d1
+	move.w	#10240/4-1,%d0
+4:	clr.l	(%a0)+
+	clr.l	(%a1)+
+	move.l	%d1,(%a2)+
+	dbra	%d0,4b
+	lea	VRAM+0xC000,%a4
+	lea	drawn,%a5
+	moveq	#0,%d7
+	move.w	#8191,%d6
+5:	move.w	(%a5),%d4
+	move.w	(%a4)+,%d5
+	move.w	%d5,(%a5)+
+	move.w	%d4,%d0
+	or.w	%d5,%d0
+	jbmi	7f
+6:	addq.w	#1,%d7
+	dbra	%d6,5b
+	lea	VRAM+0xB000,%a4
+	move.w	#2048/2-1,%d6
+8:	move.l	(%a4)+,(%a5)+
+	dbra	%d6,8b
+	lea	visreg,%a0		| nada visible aun: vis_plane lo recorre entero
+	moveq	#5,%d0
+9:	move.l	#-1,(%a0)+
+	dbra	%d0,9b
+	lea	visx,%a0
+	lea	visy,%a1
+	moveq	#47,%d0
+10:	clr.l	(%a0)+
+	clr.l	(%a1)+
+	dbra	%d0,10b
+	rts
+7:	cmp.w	%d4,%d5
+	jbeq	11f
+	jbsr	bg_cell
+11:	tst.w	%d5			| las prioritarias siguen enlazadas por su copia en BG
+	jbpl	6b
+	lea	linked,%a1
+	jbsr	link
+	jbra	6b
+
 draw_cells:
 	lea	cellq,%a6		| celdas con entrada nueva
 4:	cmpa.l	cqp,%a6
@@ -2175,7 +2454,9 @@ draw_cells:
 	jbra	1b
 2:	move.l	%a1,tqp
 	move.l	#tileq,tqr
-3:	cmpi.w	#9,GRAM+0x9002		| carga: se vacia entera
+3:	tst.b	blank
+	jbne	4f
+	cmpi.w	#9,GRAM+0x9002		| carga: se vacia entera
 	jbne	4f
 	cmpi.w	#4,GRAM+0x90d0
 	jbcc	5f
@@ -2466,6 +2747,8 @@ draw_now:
 	btst	#12,%d7
 	jbeq	1f
 	lea	0xC80000,%a1
+	tst.b	maskm
+	jbne	draw_mask
 1:	adda.l	%d0,%a1
 	move.w	%d5,%d6
 	andi.w	#0x7fff,%d6
@@ -2848,7 +3131,16 @@ vshint:	.ds.b	1
 idlelock: .ds.b	1
 vblpend: .ds.b	1
 slowcpu: .ds.b	1
+	.even
+hpend:	.ds.l	4
+laststamp: .ds.w 1
+spr_at:	.ds.w	2
+hlead:	.ds.w	1
 winhint: .ds.b	1
+maskm:	.ds.b	1
+blank:	.ds.b	1
+shchg:	.ds.b	1
+scrpend: .ds.b	1
 	.even				| se recorre de 4 en 4 bytes
 stale:	.ds.b	12288
 	.even

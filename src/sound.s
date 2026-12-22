@@ -363,6 +363,7 @@ pcm_stop:
 | ------------------------------------------------ PCM de 8 bits (8,5 kHz) -> ADPCM MSM6258 (10,4 kHz)
 	.equ PCMSTEP,53476		| 8500/10417 en 16.16
 pcm_conv:
+	jbsr	enc_tab
 	lea	pcmdir,%a3
 	lea	pcmbuf,%a1
 	moveq	#3,%d6			| desplazamiento a 12 bits, -6 dB
@@ -399,79 +400,156 @@ pcm_conv:
 	jbeq	1b
 	rts
 | a0..a4 -> a1 ; d6 desplazamiento
-enc:	moveq	#0,%d2			| prediccion
-	moveq	#0,%d3			| indice de paso *2
-	moveq	#0,%d4			| fraccion
-	moveq	#0,%d7			| mitad de byte
+| Codificador por tablas (en TCACHE, aun libre). Una fila de 1024 bytes por paso, puntero
+| en su centro: -384..383 diferencia/8 -> cuarteto*8; 512..639 cuarteto -> {incremento de la
+| prediccion *16, cuarteto bajo, alto, fila siguiente}
+	.equ	ETAB,0x1A0000
+enc_tab:
+	lea	ETAB+384,%a0
 	lea	steps(%pc),%a2
-	lea	idxadj(%pc),%a3
-1:	move.b	(%a0),%d0
-	ext.w	%d0
-	asl.w	%d6,%d0
-	sub.w	%d2,%d0			| diferencia
+	moveq	#0,%d7			| paso
+1:	lea	pcmthr,%a1		| umbrales e incrementos de los 8 cuartetos
+	move.w	(%a2)+,%d0
+	move.w	%d0,%d1
+	lsr.w	#1,%d1
+	move.w	%d1,%d2
+	lsr.w	#1,%d2
+	move.w	%d2,%d3
+	lsr.w	#1,%d3
+	moveq	#0,%d6
+2:	moveq	#0,%d4
+	btst	#2,%d6
+	jbeq	3f
+	add.w	%d0,%d4
+3:	btst	#1,%d6
+	jbeq	3f
+	add.w	%d1,%d4
+3:	btst	#0,%d6
+	jbeq	3f
+	add.w	%d2,%d4
+3:	move.w	%d4,(%a1)+
+	add.w	%d3,%d4
+	lsl.w	#4,%d4
+	move.w	%d6,%d5
+	lsl.w	#3,%d5
+	lea	(%a0,%d5.w),%a3
+	lea	512(%a3),%a3
+	move.w	%d4,(%a3)
+	neg.w	%d4
+	move.w	%d4,64(%a3)
+	move.b	%d6,2(%a3)
+	move.b	%d6,%d4
+	lsl.b	#4,%d4
+	move.b	%d4,3(%a3)
+	ori.b	#8,%d6
+	move.b	%d6,66(%a3)
+	ori.b	#0x80,%d4
+	move.b	%d4,67(%a3)
+	andi.w	#7,%d6
+	lea	idxadj(%pc),%a4
+	move.b	(%a4,%d6.w),%d4		| pasos *2
+	ext.w	%d4
+	asr.w	#1,%d4
+	add.w	%d7,%d4
+	jbpl	4f
+	moveq	#0,%d4
+4:	cmpi.w	#48,%d4
+	jbls	5f
+	moveq	#48,%d4
+5:	ext.l	%d4
+	moveq	#10,%d5
+	lsl.l	%d5,%d4
+	addi.l	#ETAB+384,%d4
+	move.l	%d4,4(%a3)
+	move.l	%d4,68(%a3)
+	addq.w	#1,%d6
+	cmpi.w	#8,%d6
+	jbne	2b
+	move.w	#0x7fff,(%a1)
+| diferencias positivas y negativas
+	lea	pcmthr+2,%a1
+	movea.l	%a0,%a3
+	move.w	#383,%d6
+	moveq	#-4,%d0
 	moveq	#0,%d1
-	move.w	(%a2,%d3.w),%d5
-	tst.w	%d0
-	jbpl	2f
-	neg.w	%d0
-	moveq	#8,%d1
-2:	move.w	%d5,-(%sp)
-	lsr.w	(%sp)
-	lsr.w	(%sp)
-	lsr.w	(%sp)
-	cmp.w	%d5,%d0
-	jbcs	3f
-	sub.w	%d5,%d0
-	add.w	%d5,(%sp)
-	addq.w	#4,%d1
-3:	lsr.w	#1,%d5
-	cmp.w	%d5,%d0
-	jbcs	3f
-	sub.w	%d5,%d0
-	add.w	%d5,(%sp)
-	addq.w	#2,%d1
-3:	lsr.w	#1,%d5
-	cmp.w	%d5,%d0
-	jbcs	3f
-	add.w	%d5,(%sp)
-	addq.w	#1,%d1
-3:	move.w	(%sp)+,%d0
-	btst	#3,%d1
-	jbeq	4f
-	neg.w	%d0
-4:	add.w	%d0,%d2
-	cmpi.w	#2047,%d2
-	jble	5f
-	move.w	#2047,%d2
-5:	cmpi.w	#-2048,%d2
-	jbge	6f
-	move.w	#-2048,%d2
-6:	moveq	#7,%d0
-	and.w	%d1,%d0
-	move.b	(%a3,%d0.w),%d0
+6:	cmp.w	(%a1),%d0
+	jblt	7f
+	addq.w	#8,%d1
+	addq.l	#2,%a1
+	jbra	6b
+7:	move.b	%d1,(%a3)+
+	addq.w	#8,%d0
+	dbra	%d6,6b
+	lea	pcmthr+2,%a1
+	movea.l	%a0,%a3
+	move.w	#383,%d6
+	moveq	#12,%d0
+	moveq	#64,%d1
+8:	cmp.w	(%a1),%d0
+	jblt	9f
+	addq.w	#8,%d1
+	addq.l	#2,%a1
+	jbra	8b
+9:	move.b	%d1,-(%a3)
+	addq.w	#8,%d0
+	dbra	%d6,8b
+	lea	1024(%a0),%a0
+	addq.w	#1,%d7
+	cmpi.w	#49,%d7
+	jbne	1b
+	rts
+	.macro	ENCHALF half
+	move.b	(%a0),%d0
 	ext.w	%d0
-	add.w	%d0,%d3
-	jbpl	7f
-	moveq	#0,%d3
-7:	cmpi.w	#96,%d3
-	jble	8f
-	moveq	#96,%d3
-8:	not.b	%d7			| primero el cuarteto bajo
-	jbeq	10f
-	move.b	%d1,(%a1)
-	jbra	11f
-10:	lsl.b	#4,%d1
-	or.b	%d1,(%a1)+
-11:	addi.w	#PCMSTEP,%d4
+	.if	\half
+	asr.w	#1,%d0
+	.endif
+	move.w	%d2,%d1
+	asr.w	#7,%d1
+	sub.w	%d1,%d0
+	move.w	#512,%d1
+	move.b	(%a2,%d0.w),%d1
+	lea	(%a2,%d1.w),%a3
+	add.w	(%a3)+,%d2
+	jbvc	3f
+	smi	%d2			| desborda: tope (V invierte el signo)
+	ext.w	%d2
+	eori.w	#0x8000,%d2
+3:
+	.endm
+	.macro	ENCLOOP half
+1:	ENCHALF	\half
+	move.b	(%a3),%d5		| primero el cuarteto bajo
+	movea.l	2(%a3),%a2
+	add.w	%d3,%d4
+	jbcc	4f
+	addq.l	#1,%a0
+	cmpa.l	%a4,%a0
+	jbcc	8f
+4:	ENCHALF	\half
+	or.b	1(%a3),%d5
+	movea.l	2(%a3),%a2
+	move.b	%d5,(%a1)+
+	add.w	%d3,%d4
 	jbcc	1b
 	addq.l	#1,%a0
 	cmpa.l	%a4,%a0
 	jbcs	1b
-	tst.b	%d7
-	jbeq	12f
-	addq.l	#1,%a1
-12:	rts
+	rts
+	.endm
+| a0..a4 muestra, a1 destino, d6 = 3 normal, 2 a -6 dB
+enc:	moveq	#0,%d2			| prediccion *16
+	moveq	#0,%d4			| fraccion
+	move.w	#PCMSTEP,%d3
+	lea	ETAB+384,%a2
+	cmpi.w	#3,%d6
+	jbne	enc_h
+	ENCLOOP	0
+enc_h:	ENCLOOP	1
+8:	move.b	%d5,(%a1)+
+	rts
 idxadj:	.byte	-2,-2,-2,-2,4,8,12,16
+	.even
 steps:	.word	16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157
 	.word	173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060
 	.word	1166,1282,1411,1552

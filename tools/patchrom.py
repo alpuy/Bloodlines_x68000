@@ -83,8 +83,9 @@ for a,h,n in((0xbee,'7c00','x_fill'),(0xc44,'49f9','x_cramclr'),(0x11de,'49f9','
            (0x2422,'4bf9','x_dma'),(0x24f8,'0241','x_dma2'),(0x32618,'49f9','x_satdma'),(0x3269e,'49f9','x_sat2dma'),
            (0xa75c,'4bf9','x_tilemap'),(0x858,'33fc','x_pads')):
     expect(a,h);jmp(a,n)
+expect(0x215a,'20bc4000');jsr(0x215a,'x_vs20');ww(0x2160,0x4e75)       # 20 escrituras de VSRAM
 # 2016..2272: accesos por (a0)
-for a in range(0x2020,0x2274,2):
+for a in range(0x2020,0x215a,2):
     op=W(a)
     if a in seen:
         if op==0x30bc: ww(a,0x4e45)
