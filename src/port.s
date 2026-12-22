@@ -2849,6 +2849,7 @@ idlelock: .ds.b	1
 vblpend: .ds.b	1
 slowcpu: .ds.b	1
 winhint: .ds.b	1
+	.even				| se recorre de 4 en 4 bytes
 stale:	.ds.b	12288
 	.even
 stamp:	.ds.w	2048

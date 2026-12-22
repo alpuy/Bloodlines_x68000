@@ -7,7 +7,8 @@ Dos emuladores compilados como biblioteca (núcleos libretro) y controlados desd
 
 Cambios hechos al px68k de pruebas:
 
-- registro de accesos a direcciones no válidas o a la zona de programa, con el PC culpable;
+- registro de accesos a direcciones no válidas, a la zona de programa **y de palabra a
+  direcciones impares**, con el PC culpable;
 - contador de ciclos por dirección, con una marca para separar el tiempo muerto;
 - el teclado solo envía si el permiso de `E8E007` está activo, como debería hacer la máquina.
 
@@ -18,7 +19,7 @@ Cambios hechos al px68k de pruebas:
 | Accesos no válidos | Punteros sin reubicar |
 | Arranque desde disquete con teclas reales | Cargador, teclado, estado inicial |
 | Correlación de notas con la original | Sonido, tono y ritmo |
-| Variables de palabra en dirección impar | Error de dirección del 68000, al compilar |
+| Variables de palabra y tablas en dirección impar | Error de dirección del 68000, al compilar |
 | Imagen idéntica entre aplicadores, ROM errónea rechazada | Empaquetado |
 
 ### Cómo ejecutarlas
@@ -63,6 +64,7 @@ comparación no vale. En la 25 y la 43 las dos máquinas muestran momentos disti
 | Síntoma | Causa | Lección |
 |---|---|---|
 | Al usuario no le respondían las teclas; en mis pruebas sí | Permiso del teclado borrado en `E8E007`; mi emulador no lo comprobaba | Un emulador permisivo oculta fallos. Prueba el camino completo |
+| La versión 4 no cargaba en XM6; en px68k sí | Una tabla de bytes recorrida de 4 en 4 quedó en dirección impar. px68k devuelve 0 sin avisar; en un 68000 es un error de dirección | Alinea toda tabla y registra los accesos impares. Prueba en un emulador estricto |
 | Teclado muerto si se pulsaba algo al cargar | USART lleno sin vaciar | Limpia los periféricos antes de activar interrupciones |
 | Gráficos equivocados solo a 10 MHz | Trabajo aplazado sin mínimo garantizado | Compara imagen a la velocidad mínima, no solo a la máxima |
 | Color del agua incorrecto con carga | El original rearma los efectos de línea en **todos** los VBlank, aunque la lógica vaya retrasada, y mi capa se lo saltaba | Antes de inventar, mira cómo trata el original ese caso |

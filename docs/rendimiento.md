@@ -6,22 +6,20 @@ Objetivo: 60 pasos por segundo a 10 MHz, unos 166.000 ciclos por cuadro.
 
 59 zonas a 10 MHz con el jugador caminando, en emulador:
 
-| | Antes de separar lógica y dibujo | Versión 4 |
+| | Antes de separar lógica y dibujo | Versión 5 |
 |---|---|---|
-| Zonas a 58 o más pasos por segundo | — | 52 |
-| Zonas por debajo de 50 | 30 | 3 |
-| Media | 46,7 | 57,8 |
+| Zonas a 58 o más pasos por segundo | — | 55 |
+| Zonas por debajo de 50 | 30 | 2 |
+| Media | 46,7 | 58,2 |
 
 La primera columna ya incluía una ronda de optimización; no se anotó cuántas zonas llegaban
-a 58. Los datos de la versión 4 son de la batería completa
-anterior al último ajuste. Ese ajuste, medido solo en cuatro zonas, subió la 2 y la 29 a 60 y
-la 43 a 52.
+a 58. Las dos zonas por debajo de 50 son la 47 y la 59.
 
 **Pasos lógicos no es lo mismo que cuadros dibujados.** El dibujo medio es de unos 46 por
-segundo: 33 zonas dibujan 50 o más, 12 entre 30 y 49, y 14 menos de 30. Publica siempre las
+segundo: 14 zonas quedan por debajo de 30. Publica siempre las
 dos cifras.
 
-Las zonas 47 y 59 marcan mínimos de 0 porque el jugador muere y se recarga la fase.
+Esas dos zonas marcan mínimos de 0 porque el jugador muere y se recarga la fase.
 
 ## Principios, por orden de impacto
 

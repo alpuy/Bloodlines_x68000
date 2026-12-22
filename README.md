@@ -31,7 +31,7 @@ python3 build.py mi_rom.zip
 ```
 
 En `build/` quedan `game.xdf` (disquete autoarrancable), el parche BPS y `parcheador.html`,
-que aplica el parche desde el navegador. La versión de prueba 4 tiene CRC32 `E587BC23`.
+que aplica el parche desde el navegador. La versión de prueba 5 tiene CRC32 `3AD846C3`.
 Todo `build/` contiene material derivado del juego: está excluido en `.gitignore`.
 
 | Carpeta | Contenido |
@@ -44,5 +44,5 @@ Controles y requisitos: [tools/LEEME.txt](tools/LEEME.txt). Pruebas: [docs/prueb
 
 ## Estado
 
-Versión de prueba 4. Probado solo en emulador (px68k) con un arranque propio: **falta
+Versión de prueba 5. Probado solo en emulador (px68k) con un arranque propio: **falta
 probarlo con la ROM de arranque de Sharp y en una máquina real**.

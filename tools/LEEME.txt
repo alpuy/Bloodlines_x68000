@@ -1,4 +1,4 @@
-CASTLEVANIA BLOODLINES -> SHARP X68000   (version de prueba 4)
+CASTLEVANIA BLOODLINES -> SHARP X68000   (version de prueba 5)
 
 COMO SE USA
   Facil: abre parcheador.html en el navegador y elige tu ROM.
@@ -11,7 +11,8 @@ COMO SE USA
 
 QUE HACE FALTA
   X68000 con 2 MB de RAM o mas. Desde 10 MHz.
-  Arranca desde la unidad 0.
+  Arranca desde la unidad 0. Tras leer el disco, "Loading..." sigue unos 14
+  segundos a 10 MHz (6 a 25 MHz) mientras se prepara el sonido.
 
 CONTROLES
   Teclado: cursores (o 8 2 4 6 del numerico), X = latigo, C o Espacio = salto,

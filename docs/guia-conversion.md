@@ -125,7 +125,8 @@ Distribuye solo la diferencia y tu propio código, nunca la ROM ni la imagen con
 - [ ] La traza cubre el código y las zonas sin cubrir están revisadas
 - [ ] Todos los `movea.w` con punteros están tratados
 - [ ] Ninguna referencia a `C000xx`, `A1xxxx` o `A0xxxx` sin tratar
-- [ ] *Lint* de accesos a cero en todas las zonas
+- [ ] *Lint* de accesos a cero en todas las zonas, incluidos los de palabra a dirección impar
+- [ ] Probado en un emulador estricto (XM6), no solo en uno permisivo
 - [ ] Comparación de imagen con la original en todas las zonas, a 10 y a 25 MHz
 - [ ] Velocidad medida **con el jugador en movimiento**, no parado
 - [ ] Teclado y mando probados arrancando desde el disquete

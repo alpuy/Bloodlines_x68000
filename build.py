@@ -33,6 +33,8 @@ def main():
     for f in('port.s','sound_bss.s'):
         for n in re.findall(r'^(\w+):\s*\.ds\.[wl]',open(s(f)).read(),re.M):
             if sy[n]&1:sys.exit('Variable de palabra en direccion impar: '+n)
+        for n in re.findall(r'^(\w+):\s*\.ds\.b\s+(?!1\b)\w',open(s(f)).read(),re.M):   # tablas: pueden leerse por palabras
+            if sy[n]&1:sys.exit('Tabla de bytes en direccion impar: '+n)
     print('parcheador:',tool('patchrom.py').splitlines()[-1])
     port=open(b('port.bin'),'rb').read();n=(len(port)+1023)//1024
     asm(s('boot.s'),'boot','0x2000','--defsym','PORTSEC=%d'%n)

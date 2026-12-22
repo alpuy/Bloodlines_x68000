@@ -18,7 +18,7 @@ for ar in AR:
         c.keys={START} if t0 is None and f%60<4 else ({RIGHT} if t0 is not None and 'RIGHT' in globals() else set());c.run()
         if t0 is not None and f-t0==N:break
     mf=60*((rw(0x9000)-l0)&0xffff)/N
-    x.l.retro_unserialize(xb,m);x.mp=struct.unpack('<Q',x.mem('MEM',8))[0];l0=None;x.want=False;mn=99;qm=[];q=None
+    x.l.retro_unserialize(xb,m);x.mp=struct.unpack('<Q',x.mem('MEM',8))[0];l0=None;L.value=0;x.want=False;mn=99;qm=[];q=None
     for f in range(3000):
         if x.w(0x109002)!=9:x.wr(0x10fb2a,struct.pack('>H',ar))
         pl=x.w(0x109002)==9 and x.w(0x1090d0)>=4
@@ -33,4 +33,4 @@ for ar in AR:
     for i in np.nonzero(P)[0]:
         a=int(i)*2;r[sy[bisect.bisect_right(va,a)-1][1] if 0x130000<=a<0x140000 else 'juego']+=int(P[i])
     r['juego']-=I-PI.value
-    print(ar,'MD %.0f'%mf,'X68 %.0f min %d dib %.0f'%(60*((x.w(0x109000)-l0)&0xffff)/N,mn,60*((x.w('frame')-fr)&0xffff)/N),'cola med %d vacia %d%%'%(np.mean(qm),100*np.mean(np.array(qm)==0)),'libre %d%%'%(100*I/t),'critico %dk'%((t-I)/LG/1000),' '.join('%s %.1f'%(k,v/LG/1000) for k,v in r.most_common(verb)),flush=True)
+    print(ar,'MD %.0f'%mf,'X68 %.0f min %d dib %.0f'%(60*((x.w(0x109000)-l0)&0xffff)/N,mn,60*((x.w('frame')-fr)&0xffff)/N),'cola med %d vacia %d%%'%(np.mean(qm),100*np.mean(np.array(qm)==0)),'libre %d%%'%(100*I/t),'critico %dk'%((t-I)/LG/1000),' '.join('%s %.1f'%(k,v/LG/1000) for k,v in r.most_common(verb)),'lint',len([1 for i in range(min(L.value,500)) if LT[3*i+1]!=0x138]),flush=True)
