@@ -44,5 +44,6 @@ Controles y requisitos: [tools/LEEME.txt](tools/LEEME.txt). Pruebas: [docs/prueb
 
 ## Estado
 
-Versión de prueba 5. Probado solo en emulador (px68k) con un arranque propio: **falta
-probarlo con la ROM de arranque de Sharp y en una máquina real**.
+Versión de prueba 5. Arranca en XM6 (confirmado por un usuario) y pasa las pruebas
+automáticas en px68k con un arranque propio. **Falta jugarla entera y probarla en una máquina
+real.**

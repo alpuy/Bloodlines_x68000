@@ -76,7 +76,8 @@ comparación no vale. En la 25 y la 43 las dos máquinas muestran momentos disti
 
 ## Límites de estas pruebas
 
-- No se ha usado la ROM de arranque de Sharp: el arranque se probó con uno propio mínimo.
+- Las pruebas automáticas usan un arranque propio mínimo, no la ROM de Sharp. En XM6 solo se
+  ha confirmado a mano que la versión 5 carga.
 - No se ha probado en una máquina real. Los tiempos de GVRAM, las esperas del bus y las
   interrupciones pueden diferir de los del emulador.
 - Una prueba automática que camina no equivale a una partida completa.
