@@ -42,7 +42,7 @@ python3 build.py mi_rom.zip
 
 En `build/` quedan `game.xdf` (disquete autoarrancable), el parche BPS y `parcheador.html`,
 que aplica el parche desde el navegador. También `BLOOD.X`, el ejecutable de Human68k para
-disco duro, y `parcheador_hdd.html`, que lo genera dentro de un ZIP. La versión de prueba 5 tiene CRC32 `3AD846C3`.
+disco duro, y `parcheador_hdd.html`, que lo genera dentro de un ZIP. La versión de prueba 6 tiene CRC32 `1399C6C9`.
 Todo `build/` contiene material derivado del juego: está excluido en `.gitignore`.
 
 | Carpeta | Contenido |

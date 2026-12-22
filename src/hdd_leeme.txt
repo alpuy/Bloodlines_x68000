@@ -4,7 +4,7 @@ BLOODLINES PARA X68000 - VERSION PARA DISCO DURO
   2. Desde Human68k, entra en esa carpeta y escribe:  BLOOD
 
   Necesita 2 MB de RAM o mas, sin discos RAM ni controladores grandes.
-  "Loading..." dura unos 14 segundos a 10 MHz (6 a 25 MHz).
+  "Loading..." dura unos 7 segundos a 10 MHz (3 a 25 MHz).
   No vuelve al DOS: para salir, reinicia la maquina.
 
   Teclado: cursores, X = latigo, C o Espacio = salto, Z = objeto,

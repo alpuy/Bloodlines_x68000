@@ -77,8 +77,7 @@ Bucle principal (3FC → x_idle)
 
 ## Limitaciones conocidas
 
-- 2-1: falta el reflejo del jugador y hay una línea morada en la orilla.
-- 5-2: faltan los haces de luz.
+- 5-2: los haces de luz iluminan el fondo, pero no los sprites, que quedan siempre en sombra.
 - Scroll vertical por columnas aproximado.
 - A 10 MHz el scroll por línea se actualiza cada 2 líneas.
 - Una sola muestra digital a la vez; timbre FM parecido, no idéntico.

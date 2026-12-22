@@ -67,6 +67,20 @@ La línea de raster del CRTC es `línea_del_juego * 2 + 34`.
 - Los patrones necesitan caché con marca de tiempo por tile, para detectar que el juego
   sobrescribió el gráfico de un sprite ya convertido.
 
+### Modo sombra/realce
+El X68000 no tiene equivalente. Dos casos resueltos en este port:
+
+- **Sombra por zonas** (2-1): una segunda paleta a medio brillo, cambiada en el HBlank.
+- **Haces de luz** (5-2): el juego oscurece todo y usa las celdas *prioritarias* de un plano
+  vacío para devolver el brillo. Ese plano pasa a ser una página gráfica delante de la otra: color
+  impar para mezclar con negro (mitad de brillo) y 0 para dejar ver el fondo entero. Usa la
+  semitransparencia entre páginas gráficas (`VCR2`, bits `0x1E00`) y conserva el scroll por línea.
+
+### Tabla de sprites cambiada a mitad de pantalla
+El VDP guarda en una caché interna Y, tamaño y enlace, y solo la actualiza cuando se escribe en la
+tabla activa. Si un HBlank cambia el registro 5, el VDP toma de la tabla nueva **solo X y el
+dibujo**, y lo demás de la antigua. Bloodlines hace así el reflejo de 2-1.
+
 ### Scroll por línea y HBlank
 
 Compara la tabla de scroll línea a línea y genera eventos solo donde cambia. Cada evento

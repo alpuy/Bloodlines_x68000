@@ -108,22 +108,16 @@ x_start:
 	dbra	%d0,7b
 | GVRAM y TVRAM a cero
 	lea	0xC00000,%a0
-	move.l	#0x40000,%d0
-8:	clr.l	(%a0)+
-	subq.l	#1,%d0
-	jbne	8b
+	move.w	#0x100000/256-1,%d0
+	jbsr	clr256
 	lea	0xE00000,%a0
-	move.l	#0x20000,%d0
-9:	clr.l	(%a0)+
-	subq.l	#1,%d0
-	jbne	9b
+	move.w	#0x80000/256-1,%d0
+	jbsr	clr256
 	jbsr	mk_luts
 | estado inicial
 	lea	TCACHE,%a0
-	move.l	#TCN*TCSIZE/4-1,%d0
-13:	clr.l	(%a0)+
-	subq.l	#1,%d0
-	jbpl	13b
+	move.w	#(TCN*TCSIZE)/256-1,%d0
+	jbsr	clr256
 | velocidad de la CPU: vueltas de bucle en un cuadro
 11:	btst	#4,MFP+1
 	jbeq	11b
@@ -195,6 +189,22 @@ crtc_tab:
 	.word	27
 
 | ------------------------------------------------ tablas
+| borra d0+1 bloques de 256 bytes desde a0
+clr256:	moveq	#0,%d1
+	moveq	#0,%d2
+	moveq	#0,%d3
+	moveq	#0,%d4
+	moveq	#0,%d5
+	moveq	#0,%d6
+	moveq	#0,%d7
+	suba.l	%a1,%a1
+	lea	256(%a0),%a0
+1:	.rept	8
+	movem.l	%d1-%d7/%a1,-(%a0)
+	.endr
+	lea	512(%a0),%a0
+	dbra	%d0,1b
+	rts
 mk_luts:
 | lut[pal][byte] -> dos pixeles de GVRAM (y version invertida)
 	lea	lut,%a0
