@@ -6,6 +6,7 @@ emu/
 *.gen
 *.smd
 *.xdf
+*.X
 *.pkl
 zdrv.s
 __pycache__/

@@ -10,7 +10,7 @@ get Genesis-Plus-GX ekeeke 6f6d34f43e4bb691588361f99f0733b78424c698
 git -C emu/px68k-libretro apply --check ../../test/px68k.patch 2>/dev/null && git -C emu/px68k-libretro apply ../../test/px68k.patch
 make -s -C emu/px68k-libretro -j4
 make -s -C emu/Genesis-Plus-GX -f Makefile.libretro -j4
-for i in ipl ipl_iocs; do
+for i in ipl ipl_iocs ipl_dos; do
   mkdir -p build/$i/keropi
   "${P}as" -m68000 --register-prefix-optional test/$i.s -o build/$i.o
   "${P}objcopy" -O binary -j .text build/$i.o build/$i.bin

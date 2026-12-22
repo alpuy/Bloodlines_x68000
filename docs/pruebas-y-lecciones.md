@@ -16,6 +16,7 @@ Cambios hechos al px68k de pruebas:
 |---|---|
 | Imagen lado a lado, 60 zonas, a 10 y 25 MHz | Fallos de dibujo |
 | Velocidad caminando, 59 zonas | Zonas lentas y tirones |
+| `hdd_test.py`: el `.X` en varias direcciones, con RAM sucia y sin memoria | Cargador de disco duro |
 | Accesos no válidos | Punteros sin reubicar |
 | Arranque desde disquete con teclas reales | Cargador, teclado, estado inicial |
 | Correlación de notas con la original | Sonido, tono y ritmo |
@@ -76,6 +77,7 @@ comparación no vale. En la 25 y la 43 las dos máquinas muestran momentos disti
 
 ## Límites de estas pruebas
 
+- `BLOOD.X` se ha probado con un Human68k simulado, no con el auténtico.
 - Las pruebas automáticas usan un arranque propio mínimo, no la ROM de Sharp. En XM6 solo se
   ha confirmado a mano que la versión 5 carga.
 - No se ha probado en una máquina real. Los tiempos de GVRAM, las esperas del bus y las

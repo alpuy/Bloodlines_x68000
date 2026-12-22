@@ -1,0 +1,13 @@
+BLOODLINES PARA X68000 - VERSION PARA DISCO DURO
+
+  1. Copia BLOOD.X a una carpeta del disco duro.
+  2. Desde Human68k, entra en esa carpeta y escribe:  BLOOD
+
+  Necesita 2 MB de RAM o mas, sin discos RAM ni controladores grandes.
+  "Loading..." dura unos 14 segundos a 10 MHz (6 a 25 MHz).
+  No vuelve al DOS: para salir, reinicia la maquina.
+
+  Teclado: cursores, X = latigo, C o Espacio = salto, Z = objeto,
+           Return o ESC = START.
+  Mando:   boton 1 = latigo, boton 2 = salto, arriba+abajo = objeto,
+           izquierda+derecha = START.

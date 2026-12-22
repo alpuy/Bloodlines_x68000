@@ -1,9 +1,10 @@
-# Crea el aplicador en una sola pagina HTML
-import base64
+# Crea los aplicadores HTML: disquete (XDF) y disco duro (ZIP con BLOOD.X)
+import base64,json
 import os
 B=os.environ.get('BUILD') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','build');B=os.path.join(B,'')
+H=os.path.dirname(os.path.abspath(__file__))
 b=base64.b64encode(open(B+'castlevania_bloodlines_x68000.bps','rb').read()).decode()
-open(B+'parcheador.html','w').write('''<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bloodlines a X68000</title>
+pag='''<!DOCTYPE html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bloodlines a X68000</title>
 <style>body{font:17px/1.5 system-ui,sans-serif;max-width:36rem;margin:3rem auto;padding:0 1rem;background:#17131c;color:#eee}label{display:block;border:2px dashed #a44;border-radius:12px;padding:2.5rem 1rem;text-align:center;cursor:pointer}label.o{background:#2c1d26}input{margin-top:1rem;max-width:100%}#m{min-height:3rem;font-weight:600}small{color:#bbb}</style>
 <h1>Castlevania Bloodlines para X68000</h1>
 <p>Elige tu ROM de Mega Drive (ZIP, BIN, MD o GEN). Se crea el disquete XDF aqu\u00ed mismo: nada sale de tu equipo.</p>
@@ -22,4 +23,25 @@ if(crc(o)!==u32(p,L-8))throw Error('Error al aplicar el parche.');return o}
 async function go(f){if(!f)return;try{M('Trabajando\u2026');for(const s of await files(new Uint8Array(await f.arrayBuffer()))){const r=bps(P,s);if(r){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r]));a.download='castlevania_x68000.xdf';a.click();return M('Listo: castlevania_x68000.xdf est\u00e1 en tus descargas.')}}M('Esa ROM no es la esperada: Castlevania - Bloodlines (USA), 1 MB, CRC32 FB1EA6DF.')}catch(e){M('No se pudo: '+e.message)}}
 const d=document.getElementById('d');document.getElementById('f').onchange=e=>go(e.target.files[0]);
 d.ondragover=e=>{e.preventDefault();d.className='o'};d.ondragleave=()=>d.className='';d.ondrop=e=>{e.preventDefault();d.className='';go(e.dataTransfer.files[0])};
-</script></html>''')
+</script></html>'''
+open(B+'parcheador.html','w').write(pag)
+# ---- disco duro: mismo aplicador, otro parche, y el resultado dentro de un ZIP sin comprimir
+def r(a,c):
+    global pag
+    assert pag.count(a)>0,a
+    pag=pag.replace(a,c)
+r(b,base64.b64encode(open(B+'bloodlines_hdd.bps','rb').read()).decode())
+r('Bloodlines a X68000</title>','Bloodlines a X68000 (disco duro)</title>')
+r('Castlevania Bloodlines para X68000</h1>','Castlevania Bloodlines para el disco duro del X68000</h1>')
+r('Se crea el disquete XDF aqu\u00ed mismo','Se crea aqu\u00ed mismo un ZIP con BLOOD.X, el ejecutable para Human68k')
+r('new Blob([r])','new Blob([zip([["BLOOD.X",r],["LEEME.TXT",new TextEncoder().encode(TXT)]])])')
+r('castlevania_x68000.xdf','bloodlines_x68000_hdd.zip')
+txt=open(os.path.join(H,'..','src','hdd_leeme.txt')).read().replace('\n','\r\n')
+r('async function go(','const TXT='+json.dumps(txt)+""";
+function zip(fs){const E=[],D=[];let o=0;const h=(sig,ex,n,d,tail)=>{const v=new DataView(new ArrayBuffer(ex)),L=(p,x)=>v.setUint32(p,x,true),S=(p,x)=>v.setUint16(p,x,true),k=ex===46?2:0;L(0,sig);S(4,20);if(k)S(6,20);
+S(10+k,0);S(12+k,0x5A21);L(14+k,crc(d));L(18+k,d.length);L(22+k,d.length);S(26+k,n.length);if(k)L(42,tail);return v};
+for(const[n,d]of fs){const m=new TextEncoder().encode(n);E.push(h(0x04034b50,30,m,d),m,d);D.push(h(0x02014b50,46,m,d,o),m);o+=30+m.length+d.length}
+const c=D.reduce((a,x)=>a+(x.byteLength),0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,fs.length,true);e.setUint16(10,fs.length,true);e.setUint32(12,c,true);e.setUint32(16,o,true);
+return new Blob([...E,...D,e])}
+async function go(""")
+open(B+'parcheador_hdd.html','w').write(pag)

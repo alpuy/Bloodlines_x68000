@@ -10,7 +10,7 @@ def run(*a):
     r=subprocess.run(a,stdout=subprocess.PIPE,text=True)
     if r.returncode:sys.exit(r.stdout+'\nFallo: '+' '.join(a))
     return r.stdout
-def tool(n):return run(sys.executable,os.path.join(H,'tools',n))
+def tool(n,*a):return run(sys.executable,os.path.join(H,'tools',n),*a)
 def asm(src,out,text,*extra,ld=()):
     run(P+'as','-m68000','--register-prefix-optional','-I',os.path.join(H,'src'),'-I',B,*extra,src,'-o',b(out+'.o'))
     run(P+'ld','-Ttext='+text,*ld,b(out+'.o'),'-o',b(out+'.elf'))
@@ -41,6 +41,11 @@ def main():
     boot=open(b('boot.bin'),'rb').read();assert len(boot)<=1024
     x=boot.ljust(1024,b'\0')+open(b('prog.bin'),'rb').read()+port
     assert len(x)<=1261568;x=x.ljust(1261568,b'\0');open(b('game.xdf'),'wb').write(x)
-    tool('mkbps.py');tool('mkhtml.py')
+    n=(len(port)//4+1)*4;port=port.ljust(n,b'\0')               # ejecutable para disco duro
+    for t in(0,1):                                             # la cabecera lleva el tamano total
+        asm(s('hdd.s'),'hdd','0','--defsym','PORTLEN=%d'%(n-4),'--defsym','TOTAL=%d'%(0 if not t else size))
+        size=os.path.getsize(b('hdd.bin'))+(1<<20)+n
+    h=open(b('hdd.bin'),'rb').read();open(b('BLOOD.X'),'wb').write(h+open(b('prog.bin'),'rb').read()+port)
+    tool('mkbps.py','game.xdf','castlevania_bloodlines_x68000.bps','1024');tool('mkbps.py','BLOOD.X','bloodlines_hdd.bps',str(len(h)));tool('mkhtml.py')
     print('build/game.xdf  CRC32 %08X'%zlib.crc32(x))
 if __name__=='__main__':main()

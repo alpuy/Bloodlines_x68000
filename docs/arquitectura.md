@@ -22,7 +22,9 @@
    alineación de las variables.
 4. `tools/patchrom.py`: escribe el programa parcheado con las direcciones del motor.
 5. Se monta el disquete: arranque (`src/boot.s`, 1 KB), programa y motor.
-6. `tools/mkbps.py` y `mkhtml.py`: crean el parche y su aplicador.
+6. Se monta `BLOOD.X`: cargador (`src/hdd.s`), programa y motor en un solo `.X`. El cargador
+   pasa a supervisor, copia todo a su sitio y no vuelve al DOS.
+7. `tools/mkbps.py` y `mkhtml.py`: crean los dos parches y sus aplicadores.
 
 ## Qué hace el parcheador
 
