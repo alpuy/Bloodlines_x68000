@@ -55,6 +55,6 @@ Controles y requisitos: [tools/LEEME.txt](tools/LEEME.txt). Pruebas: [docs/prueb
 
 ## Estado
 
-Versión de prueba 5. Arranca en XM6 (confirmado por un usuario) y pasa las pruebas
+Versión de prueba 6. La 5 arranca en XM6 (confirmado por un usuario); la 6 aún no se ha probado ahí. Pasa las pruebas
 automáticas en px68k con un arranque propio. **Falta jugarla entera y probarla en una máquina
 real.**
