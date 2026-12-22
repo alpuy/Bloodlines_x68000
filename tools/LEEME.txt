@@ -1,4 +1,4 @@
-CASTLEVANIA BLOODLINES -> SHARP X68000   (version de prueba 6)
+CASTLEVANIA BLOODLINES -> SHARP X68000   (version de prueba 7)
 
 COMO SE USA
   Facil: abre parcheador.html en el navegador y elige tu ROM.
@@ -33,5 +33,8 @@ LIMITACIONES CONOCIDAS
     dos o tres. Unas pocas (2-7, 3-5, 4-5) bajan a 45-52, y la recarga tras
     morir tarda algo mas que en la consola. A 25 MHz va a 60.
   - A 10 MHz el scroll por linea se actualiza cada 2 lineas.
-  - Carga en XM6 y pasa las pruebas en px68k; no se ha probado en una
-    maquina real.
+  - Franjas verticales a la derecha en maquinas reales: corregido en teoria,
+    falta confirmarlo. F1-F4 cambian la temporizacion de video en el juego
+    (F1 = la normal, F4 = la de la version 6).
+  - Carga en XM6 y pasa las pruebas en px68k; la version 6
+    arranca y se juega en una maquina real.

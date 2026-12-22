@@ -11,3 +11,6 @@ BLOODLINES PARA X68000 - VERSION PARA DISCO DURO
            Return o ESC = START.
   Mando:   boton 1 = latigo, boton 2 = salto, arriba+abajo = objeto,
            izquierda+derecha = START.
+
+  F1-F4 en el juego cambian la temporizacion de video. Usalas si ves franjas
+  verticales a la derecha (F1 = la normal).

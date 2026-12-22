@@ -82,7 +82,8 @@ x_start:
 4:	move.w	(%a0)+,(%a1)+
 	dbra	%d0,4b
 	move.w	#0x0111,CRTC+0x28	| 256 colores, 31kHz, 512 puntos, 256 lineas
-	move.b	#0x0A,0xE8E007		| HRL: reloj de punto /4 + KEY CTRL (el teclado puede enviar)
+	moveq	#0,%d0
+	jbsr	set_timing
 	move.w	#0,CRTC+0x2a
 	lea	CRTC+0x14,%a1
 	moveq	#9,%d0
@@ -94,8 +95,6 @@ x_start:
 	move.w	#0,BGSC+8
 	clr.l	BGSC
 	clr.l	BGSC+4
-	move.w	#0x44,BGSC+0x0a
-	move.w	#0x14,BGSC+0x0c
 	move.w	#VSTART,BGSC+0x0e
 	move.w	#0x10,BGSC+0x10		| 256 lineas, celdas 8x8, 31kHz
 	lea	SPR,%a0
@@ -184,9 +183,50 @@ x_start:
 	jmp	0x360
 
 crtc_tab:
-	.word	68,7,16,56		| 552 puntos de linea, 320 visibles centrados
-	.word	524,1,VSTART,VSTART+448
+	.word	69,6,17,57
+	.word	517,1,VSTART,VSTART+448
 	.word	27
+
+| Temporizaciones (F1-F4 durante el juego). En una maquina real R00, R02 y R03 tienen que ser
+| impares: con valores pares las paginas graficas solo salen bien en los primeros 256 puntos.
+| R00, R01, R02 (H40), R04, puerto de sistema E8E007 (HRL + KEY CTRL)
+timtab:	.word	69,6,17,517,0x0A	| F1: 31,05 kHz, 59,9 Hz
+	.word	67,6,15,532,0x0A	| F2: 31,96 kHz, 60,0 Hz
+	.word	91,9,29,524,0x08	| F3: reloj estandar de 512 puntos, imagen mas estrecha
+	.word	68,7,16,524,0x0A	| F4: la de la version 6 (valores pares)
+| d0 = temporizacion 0-3
+set_timing:
+	movem.l	%d0/%a0,-(%sp)
+	move.w	%d0,timsel
+	mulu	#10,%d0
+	lea	timtab(%pc),%a0
+	adda.w	%d0,%a0
+	move.w	(%a0)+,%d0
+	move.w	%d0,CRTC
+	move.w	%d0,BGSC+0x0a
+	move.w	(%a0)+,CRTC+2
+	move.w	(%a0)+,hstart
+	move.w	(%a0)+,CRTC+8
+	move.b	1(%a0),0xE8E007		| HRL: reloj de punto /4 + KEY CTRL (el teclado puede enviar)
+	jbsr	set_width
+	movem.l	(%sp)+,%d0/%a0
+	rts
+| ventana horizontal segun hstart y hmode
+set_width:
+	movem.l	%d0-%d1,-(%sp)
+	move.w	hstart,%d0
+	moveq	#40,%d1
+	tst.b	hmode
+	jbeq	1f
+	addq.w	#4,%d0
+	moveq	#32,%d1
+1:	add.w	%d0,%d1
+	move.w	%d0,CRTC+4
+	move.w	%d1,CRTC+6
+	addq.w	#4,%d0
+	move.w	%d0,BGSC+0x0c
+	movem.l	(%sp)+,%d0-%d1
+	rts
 
 | ------------------------------------------------ tablas
 | borra d0+1 bloques de 256 bytes desde a0
@@ -351,19 +391,12 @@ rg_sh:	tst.b	inhint
 	jbeq	3f
 	st	paldirty
 3:
-	move.w	#16,%d1			| H40: 320 puntos
-	moveq	#56,%d2
-	btst	#0,%d0
-	jbne	2f
-	moveq	#20,%d1			| H32: 256 puntos centrados
-	moveq	#52,%d2
-2:	cmp.w	hmode,%d1
+	btst	#0,%d0			| H40: 320 puntos; H32: 256 centrados
+	seq	%d1
+	cmp.b	hmode,%d1
 	jbeq	ctrl_x
-	move.w	%d1,hmode
-	move.w	%d1,CRTC+4
-	move.w	%d2,CRTC+6
-	addq.w	#4,%d1
-	move.w	%d1,BGSC+0x0c
+	move.b	%d1,hmode
+	jbsr	set_width
 	jbra	ctrl_x
 1:	move.w	r12top,%d1
 	eor.w	%d0,%d1
@@ -432,10 +465,14 @@ data_w:	movem.l	%d0-%d2/%a0,-(%sp)
 	andi.w	#0x7e,%d1
 	lea	cram,%a0
 	move.w	%d0,(%a0,%d1.w)
-	st	paldirty
 	tst.b	inhint
-	jbeq	9f
+	jbeq	3f
+	st	palhint
 	jbsr	pal_one
+	jbra	9f
+3:	lea	cramtop,%a0
+	move.w	%d0,(%a0,%d1.w)
+	st	paldirty
 	jbra	9f
 2:	cmpi.w	#5,%d2
 	jbne	9f
@@ -443,7 +480,13 @@ data_w:	movem.l	%d0-%d2/%a0,-(%sp)
 	lea	vsram,%a0
 	move.w	%d0,(%a0,%d1.w)
 	tst.b	inhint
-	jbeq	9f
+	jbne	5f
+	cmpi.w	#4,%d1
+	jbcc	9f
+	lea	vstop,%a0
+	move.w	%d0,(%a0,%d1.w)
+	jbra	9f
+5:
 	st	vshint
 	andi.w	#511,%d0
 	cmpi.w	#4,%d1			| solo columna 0
@@ -779,26 +822,31 @@ x_fill:	movem.l	%d0-%d3/%a0,-(%sp)
 	rts
 
 x_cramclr:
-	movem.l	%d0/%a0,-(%sp)
+	movem.l	%d0/%a0-%a1,-(%sp)
 	lea	cram,%a0
+	lea	cramtop,%a1
 	moveq	#31,%d0
 1:	clr.l	(%a0)+
+	clr.l	(%a1)+
 	dbra	%d0,1b
 	st	paldirty
-	movem.l	(%sp)+,%d0/%a0
+	movem.l	(%sp)+,%d0/%a0-%a1
 	move.w	#2,regs+15*2
 	rts
 
 x_paldma:
-	movem.l	%d0/%a0-%a1,-(%sp)
+	movem.l	%d0-%d1/%a0-%a2,-(%sp)
 	lea	GRAM+0xF880,%a0
 	lea	cram,%a1
+	lea	cramtop,%a2
 	moveq	#31,%d0
-1:	move.l	(%a0)+,(%a1)+
+1:	move.l	(%a0)+,%d1
+	move.l	%d1,(%a1)+
+	move.l	%d1,(%a2)+
 	dbra	%d0,1b
 	st	paldirty
 	move.w	#2,regs+15*2
-	movem.l	(%sp)+,%d0/%a0-%a1
+	movem.l	(%sp)+,%d0-%d1/%a0-%a2
 	rts
 
 | palabra d7 en VRAM d6
@@ -1001,7 +1049,7 @@ x_cram64:				| 64 colores desde a0 (B180)
 1:	move.l	(%a0)+,(%a1)+
 	dbra	%d0,1b
 	jbsr	pal_hw
-	st	paldirty
+	st	palhint
 	movem.l	(%sp)+,%d0/%a1
 	rts
 x_cram3384:
@@ -1015,7 +1063,7 @@ x_cram3384:
 2:	move.l	(%a0)+,(%a1)+
 	dbra	%d0,2b
 	jbsr	pal_hw
-	st	paldirty
+	st	palhint
 	movem.l	(%sp)+,%d0/%a1
 	rts
 x_vsall:				| todas las columnas = F530, plano B = -32
@@ -1023,15 +1071,18 @@ x_vsall:				| todas las columnas = F530, plano B = -32
 	move.w	#-32,%d0
 	move.l	%d0,vsram
 	rts
-x_vs20:	move.l	GRAM+0xF530,vsram	| de las 20 columnas solo se usa la primera
+x_vs20:	move.l	GRAM+0xF530,vstop
+	move.l	GRAM+0xF530,vsram	| de las 20 columnas solo se usa la primera
 	rts
 x_vscopy:				| 20 columnas desde a1: se usa la primera
 	movem.l	%d0-%d1,-(%sp)
+	move.l	(%a1),%d0
 	tst.b	inhint
-	jbeq	1f
-	st	vshint
-1:	move.l	(%a1),%d0
-	move.l	%d0,vsram
+	jbne	1f
+	move.l	%d0,vstop
+	jbra	2f
+1:	st	vshint
+2:	move.l	%d0,vsram
 	move.w	%d0,%d1
 	swap	%d0
 	andi.w	#511,%d0
@@ -1133,7 +1184,15 @@ readkeys:
 	jbeq	3b
 	or.b	%d1,%d3
 	jbra	3b
-4:	rts
+4:	moveq	#3,%d0			| F1-F4: temporizacion de video
+5:	tst.b	0x63(%a2,%d0.w)
+	jbne	6f
+	dbra	%d0,5b
+	rts
+6:	cmp.w	timsel,%d0
+	jbeq	7f
+	jbra	set_timing
+7:	rts
 x_key:	jbsr	key_rd
 	rte
 key_rd:	movem.l	%d0-%d1/%a0,-(%sp)
@@ -1353,9 +1412,7 @@ x_rfast:
 	tst.b	scrpend
 	jbeq	8f
 	jbsr	scr_fl
-8:	tst.b	paldirty
-	jbne	6f
-	move.w	r12now,%d0
+8:	move.w	r12now,%d0
 	cmp.w	r12top,%d0
 	jbeq	7f
 6:	st	palhint
@@ -1364,6 +1421,26 @@ x_rfast:
 	move.w	(%sp)+,vcode
 	move.l	(%sp)+,cmdhi
 	movea.l	evp,%a0
+	move.w	curline,%d0		| linea en que entro + lo que suele tardar
+	add.w	hlead,%d0
+	suba.l	%a1,%a1
+8:	cmp.w	(%a0),%d0
+	jbcs	9f
+	movea.l	%a0,%a1
+	addq.l	#8,%a0
+	jbra	8b
+9:	move.l	%a1,%d0
+	jbeq	3f
+	move.l	%a0,evp
+	addq.l	#2,%a1
+	move.w	(%a1),CRTC+0x18
+	move.w	(%a1),CRTC+0x1c
+	move.w	(%a1)+,BGSC
+	move.w	(%a1),CRTC+0x20
+	move.w	(%a1),CRTC+0x24
+	move.w	(%a1),BGSC+4
+	jbsr	calc_vc
+	move.w	%d0,VCR2
 3:	jbsr	arm_next
 	jbsr	setvec
 	movem.l	(%sp)+,%d0-%d3/%a0-%a1
@@ -1449,10 +1526,15 @@ x_vbl_entry:
 	dbra	%d7,5b
 	movem.l	(%sp)+,%d7/%a0-%a1
 	move.w	r12top,regs+12*2
-	jbsr	pal_hw
+	tst.b	paldirty
+	jbeq	7f
+	clr.b	paldirty
+	jbsr	pal_text
+7:	jbsr	pal_hw
 	jbra	1f
 6:	clr.b	shchg
-1:	tst.l	evlist
+1:	move.l	vstop,vsram		| scroll del principio, por si lo cambio el HBlank
+	tst.l	evlist
 	jbeq	2f
 	jbsr	frame_arm
 2:	move.l	(%sp)+,%d0
@@ -1498,19 +1580,6 @@ x_commit_hook:
 	rts
 
 x_commit:
-	tst.b	paldirty
-	jbeq	2f
-	movem.l	%d0-%d7/%a0-%a5,-(%sp)	| colores del principio de la pantalla
-	lea	cram,%a0
-	lea	cramtop,%a1
-	movem.l	(%a0)+,%d0-%d7/%a2-%a5
-	movem.l	%d0-%d7/%a2-%a5,(%a1)
-	movem.l	(%a0)+,%d0-%d7/%a2-%a5
-	movem.l	%d0-%d7/%a2-%a5,48(%a1)
-	movem.l	(%a0)+,%d0-%d7
-	movem.l	%d0-%d7,96(%a1)
-	movem.l	(%sp)+,%d0-%d7/%a0-%a5
-2:
 	tst.b	late			| paso de recuperacion: no se dibuja (max. 2 seguidos)
 	jbeq	1f
 	clr.b	late
@@ -1527,6 +1596,8 @@ x_commit:
 	jbsr	build_events
 	tst.b	paldirty
 	jbeq	1f
+	tst.b	palhint			| ya se esta viendo la zona inferior: se aplica en el VBlank
+	jbne	1f
 	clr.b	paldirty
 	jbsr	pal_text
 	jbsr	pal_hw
@@ -1685,6 +1756,10 @@ build_events:
 	cmpi.w	#224,%d6
 	jbcc	3f
 	subq.w	#1,%d7			| lineas 1..borde-1
+	tst.b	slowcpu
+	jbeq	5f
+	subq.w	#1,%d7			| y una libre delante
+5:	tst.w	%d7
 	jbeq	2f
 	jbsr	ev_run
 2:	move.w	%d6,%d5			| el borde de la ventana
@@ -1697,6 +1772,11 @@ build_events:
 	move.w	#223,%d7
 	sub.w	%d6,%d7
 	jbeq	ev_end
+	tst.b	slowcpu			| la rutina del borde es larga: 2 lineas sin eventos detras
+	jbeq	4f
+	subq.w	#2,%d7
+	jbls	ev_end
+	addq.l	#8,%a0
 	jbra	4f
 3:	move.w	#223,%d7
 4:	jbsr	ev_run
@@ -3064,6 +3144,7 @@ cramold: .ds.w	3*64			| CRAM, normal, sombra
 cramold2: .ds.w	3*64
 cramtop: .ds.w	64
 vsram:	.ds.w	64
+vstop:	.ds.l	1
 cmdhi:	.ds.w	1
 vaddr:	.ds.w	1
 vcode:	.ds.w	1
@@ -3088,6 +3169,8 @@ spr_f:	.ds.w	1
 sprprev: .ds.w	1
 slotrr:	.ds.w	1
 hmode:	.ds.w	1
+hstart:	.ds.w	1
+timsel:	.ds.w	1
 r12top:	.ds.w	1
 r12now:	.ds.w	1
 pend:	.ds.b	1

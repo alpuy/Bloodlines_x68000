@@ -45,6 +45,14 @@ python3 test/boot_test.py build/game.xdf
 ```
 
 ```bash
+python3 test/raster_test.py 24 0 10Mhz
+```
+
+```bash
+python3 test/timing_test.py
+```
+
+```bash
 python3 test/sound_compare.py
 ```
 
@@ -73,6 +81,9 @@ comparación no vale. En la 25 y la 43 las dos máquinas muestran momentos disti
 | ADPCM lento | La lectura de mandos borraba los bits de frecuencia | Los registros compartidos se modifican, no se sobrescriben |
 | Error de dirección tras añadir una variable | Alineación mal puesta | Compruébalo de forma automática al compilar |
 | Medidas idénticas tras un cambio | El ensamblado había fallado y se medía el binario anterior | Aborta al primer error |
+| Franjas verticales a la derecha, solo en máquina real | Probable: valores pares en R00, R02 y R03 del CRTC (por confirmar) | Parte de una temporización que ya use otro programa. Si no tienes la máquina, incluye variantes que se elijan con una tecla |
+| Parpadeo de colores en 2-7 a 10 MHz, no detectado hasta la versión 7 | Un paso retrasado guardaba la paleta puesta por el HBlank como si fuera la del principio | Lo que cambia el HBlank va en copia aparte. Una captura por zona no basta: cuenta cuadros malos en una secuencia (`raster_test.py`) |
+| Scroll por línea perdido en todo el cuadro | Se pedía una interrupción para la línea siguiente y, si ya había pasado, la cadena se cortaba | Deja sitio detrás de las rutinas largas y salta lo que ya pasó |
 | Bajón al empezar una fase | Se recortó el dibujo completo de la carga | Lo pesado va en la carga, donde no se nota |
 
 ## Límites de estas pruebas
@@ -80,6 +91,6 @@ comparación no vale. En la 25 y la 43 las dos máquinas muestran momentos disti
 - `BLOOD.X` se ha probado con un Human68k simulado, no con el auténtico.
 - Las pruebas automáticas usan un arranque propio mínimo, no la ROM de Sharp. En XM6 solo se
   ha confirmado a mano que la versión 5 carga.
-- No se ha probado en una máquina real. Los tiempos de GVRAM, las esperas del bus y las
-  interrupciones pueden diferir de los del emulador.
+- En una máquina real se ha visto arrancar y jugar las fases 1-1 y 1-2, con franjas a la derecha.
+  La corrección de la versión 7 aún no se ha probado ahí.
 - Una prueba automática que camina no equivale a una partida completa.

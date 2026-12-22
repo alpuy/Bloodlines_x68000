@@ -42,12 +42,18 @@ pocos tiles por pantalla. Decídelo contando los tiles distintos **visibles** po
 
 | Registro | Valor | Nota |
 |---|---|---|
-| CRTC R00–R03 | 68, 7, 16, 56 | 40 columnas visibles |
-| CRTC R04–R07 | 524, 1, 34, 482 | 448 líneas de barrido = 224 × 2 |
+| CRTC R00–R03 | 69, 6, 17, 57 | 40 columnas visibles. **R00, R02 y R03, impares** |
+| CRTC R04–R07 | 517, 1, 34, 482 | 448 líneas de barrido = 224 × 2 |
 | CRTC R20 (`E80028`) | `0111` | |
 | `E8E007` | `0A` | Bit 1: divisor del reloj de punto. Bit 3: permiso del teclado |
 
 La línea de raster del CRTC es `línea_del_juego * 2 + 34`.
+
+> **Máquina real:** con 68, 7, 16, 56 (todo pares) los emuladores mostraban la imagen perfecta,
+> pero en una X68000 real las páginas gráficas solo salían bien en los primeros 256 puntos; el
+> resto eran columnas congeladas. Texto y sprites no fallaban. Los modos de 512 puntos de la ROM y
+> los programas conocidos con este reloj usan valores impares. La corrección está **pendiente de
+> confirmar en máquina real**; las teclas F1-F4 cambian de temporización para comprobarlo.
 
 ### Color
 

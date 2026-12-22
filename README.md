@@ -42,7 +42,7 @@ python3 build.py mi_rom.zip
 
 En `build/` quedan `game.xdf` (disquete autoarrancable), el parche BPS y `parcheador.html`,
 que aplica el parche desde el navegador. También `BLOOD.X`, el ejecutable de Human68k para
-disco duro, y `parcheador_hdd.html`, que lo genera dentro de un ZIP. La versión de prueba 6 tiene CRC32 `1399C6C9`.
+disco duro, y `parcheador_hdd.html`, que lo genera dentro de un ZIP. La versión de prueba 7 tiene CRC32 `16684A5C`.
 Todo `build/` contiene material derivado del juego: está excluido en `.gitignore`.
 
 | Carpeta | Contenido |
@@ -55,6 +55,6 @@ Controles y requisitos: [tools/LEEME.txt](tools/LEEME.txt). Pruebas: [docs/prueb
 
 ## Estado
 
-Versión de prueba 6. La 5 arranca en XM6 (confirmado por un usuario); la 6 aún no se ha probado ahí. Pasa las pruebas
-automáticas en px68k con un arranque propio. **Falta jugarla entera y probarla en una máquina
-real.**
+Versión de prueba 7. Arranca y se juega en una X68000 real, pero hasta la versión 6 salían franjas
+verticales a la derecha. La 7 lo intenta corregir y **falta confirmarlo**: si siguen, prueba F1-F4
+durante el juego. Pasa las pruebas automáticas en px68k. Falta jugarla entera.
