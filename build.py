@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Construye el port a partir de tu ROM.
 Uso: python3 build.py rom.(zip|bin|md|gen)      resultado en build/"""
-import os,re,struct,subprocess,sys,zipfile,zlib
+import os,re,shutil,struct,subprocess,sys,zipfile,zlib
 H=os.path.dirname(os.path.abspath(__file__));B=os.environ.setdefault('BUILD',os.path.join(H,'build'))
 P=os.environ.get('CROSS','m68k-linux-gnu-')
 b=lambda f:os.path.join(B,f)
@@ -47,5 +47,7 @@ def main():
         size=os.path.getsize(b('hdd.bin'))+(1<<20)+n
     h=open(b('hdd.bin'),'rb').read();open(b('BLOOD.X'),'wb').write(h+open(b('prog.bin'),'rb').read()+port)
     tool('mkbps.py','game.xdf','castlevania_bloodlines_x68000.bps','1024');tool('mkbps.py','BLOOD.X','bloodlines_hdd.bps',str(len(h)));tool('mkhtml.py')
+    os.makedirs(os.path.join(H,'html'),exist_ok=True)              # paginas que se publican
+    for f,g in(('parcheador.html','parcheador_disquete.html'),('parcheador_hdd.html','parcheador_disco_duro.html')):shutil.copyfile(b(f),os.path.join(H,'html',g))
     print('build/game.xdf  CRC32 %08X'%zlib.crc32(x))
 if __name__=='__main__':main()

@@ -7,6 +7,16 @@ sonido, mandos y arranque.
 Este repositorio no contiene el juego ni imágenes ya convertidas. Para usar la conversión
 hace falta la ROM original (1 MB, CRC32 `FB1EA6DF`).
 
+## Convertir tu ROM
+
+Descarga una de estas páginas, ábrela en el navegador y elige tu ROM (ZIP, BIN, MD o GEN). Todo
+se hace en tu equipo.
+
+| Página | Resultado |
+|---|---|
+| [html/parcheador_disquete.html](html/parcheador_disquete.html) | `castlevania_x68000.xdf`, disquete autoarrancable |
+| [html/parcheador_disco_duro.html](html/parcheador_disco_duro.html) | ZIP con `BLOOD.X`, para ejecutar desde Human68k |
+
 ## Documentación
 
 | Documento | Para qué sirve |
