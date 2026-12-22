@@ -1,0 +1,100 @@
+diff --git a/libretro.c b/libretro.c
+index ef27a13..c49ef0b 100644
+--- a/libretro.c
++++ b/libretro.c
+@@ -3403,6 +3403,7 @@ static void handle_retrok(void)
+ }
+ 
+ #define CLOCK_SLICE 200
++uint32_t prof_tab[1<<20];uint32_t prof_idle,prof_flag;extern uint8_t *MEM;
+ 
+ /*  Core Main Loop */
+ static void WinX68k_Exec(void)
+@@ -3522,6 +3523,7 @@ static void WinX68k_Exec(void)
+       {
+          m68000_execute(n);
+          m          = (n-m68000_ICountBk);
++         if(prof_flag&&MEM[prof_flag^1])prof_idle+=m;else prof_tab[(m68000_get_reg(M68K_PC)&0x1fffff)>>1]+=m;
+          ClkUsed   += m*10;
+          usedclk    = ClkUsed/clkdiv;
+          clk_line  += usedclk;
+@@ -3575,7 +3577,7 @@ static void WinX68k_Exec(void)
+          if (KeyIntCnt > (VLINE_TOTAL/4))
+          {
+             KeyIntCnt = 0;
+-            Keyboard_Int();
++            {extern uint8_t FASTCALL SysPort_Read(uint32_t);if(SysPort_Read(0xe8e007)&8)Keyboard_Int();}
+          }
+          MouseIntCnt++;
+          if (MouseIntCnt > (VLINE_TOTAL / 8))
+diff --git a/x68k/mem_wrap.c b/x68k/mem_wrap.c
+index 0a14445..ae6d6bf 100644
+--- a/x68k/mem_wrap.c
++++ b/x68k/mem_wrap.c
+@@ -26,6 +26,12 @@
+ 
+ #include "fmg_wrap.h"
+ 
++uint32_t lint_tab[3*512]; uint32_t lint_n=0, lint_on=0;
++static void lint_add(uint32_t a,int w){uint32_t pc=m68000_get_reg(M68K_PC),i;
++ for(i=0;i<lint_n;i++)if(lint_tab[3*i]==pc&&(lint_tab[3*i+1]>>8)==(a>>8))return;
++ if(lint_n<512){lint_tab[3*lint_n]=pc;lint_tab[3*lint_n+1]=a;lint_tab[3*lint_n+2]=w;lint_n++;}}
++#define LINT(a,w) if(lint_on&&(((a)>=0xf00000)||((a)>=0x200000&&(a)<0xc00000)||((w)&&(a)<0x100000)))lint_add(a,w)
++
+ uint8_t *IPL;
+ uint8_t *MEM;
+ static uint8_t *OP_ROM;
+@@ -296,6 +302,8 @@ void dma_writemem24_dword(uint32_t addr, uint32_t val)
+ 
+ void cpu_writemem24(uint32_t addr, uint32_t val)
+ {
++	LINT(addr,1);
++
+ 	BusErrFlag = 0;
+ 
+ 	wm_cnt(addr, val & 0xff);
+@@ -305,6 +313,8 @@ void cpu_writemem24(uint32_t addr, uint32_t val)
+ 
+ void cpu_writemem24_word(uint32_t addr, uint32_t val)
+ {
++	LINT(addr,1);
++
+ 
+ 	if (addr & 1)
+ 		return;
+@@ -320,6 +330,8 @@ void cpu_writemem24_word(uint32_t addr, uint32_t val)
+ 
+ void cpu_writemem24_dword(uint32_t addr, uint32_t val)
+ {
++	LINT(addr,1);
++
+ 	if (addr & 1)
+ 		return;
+ 
+@@ -377,6 +389,8 @@ uint32_t
+ cpu_readmem24(uint32_t addr)
+ {
+ 	uint8_t v = rm_main(addr);
++
++	LINT(addr,0);
+ 	if (BusErrFlag & 1)
+ 		BusErrHandling = 1;
+ 	return (uint32_t) v;
+@@ -387,6 +401,8 @@ cpu_readmem24_word(uint32_t addr)
+ {
+ 	uint16_t v;
+ 
++	LINT(addr,0);
++
+ 	if (addr & 1)
+ 		return 0;
+ 
+@@ -404,6 +420,8 @@ cpu_readmem24_dword(uint32_t addr)
+ {
+ 	uint32_t v;
+ 
++	LINT(addr,0);
++
+ 	if (addr & 1)
+    {
+ 		BusErrFlag = 3;

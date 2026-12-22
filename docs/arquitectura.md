@@ -14,14 +14,15 @@
 
 ## Construcción
 
-1. Se ensambla el motor (`port.s`, que incluye la capa de sonido y el driver traducido).
-2. El parcheador (`gen.py`) lee la ROM, el resultado de la traza y los símbolos del motor, y
-   escribe el programa parcheado.
-3. Se comprueba la alineación de las variables.
-4. Se monta el disquete: arranque (1 KB), programa y motor.
-5. Se generan el BPS y el aplicador HTML.
+`build.py` hace todo a partir de la ROM:
 
-Estos fuentes no están todavía en el repositorio.
+1. `tools/trace.py` y `classify.py`: trazan el código y clasifican las referencias a RAM.
+2. `tools/z80to68k.py`: traduce el driver de sonido, que la ROM guarda en `EC500`, a `build/zdrv.s`.
+3. Se ensambla `src/port.s`, que incluye `sound.s` y el driver traducido, y se comprueba la
+   alineación de las variables.
+4. `tools/patchrom.py`: escribe el programa parcheado con las direcciones del motor.
+5. Se monta el disquete: arranque (`src/boot.s`, 1 KB), programa y motor.
+6. `tools/mkbps.py` y `mkhtml.py`: crean el parche y su aplicador.
 
 ## Qué hace el parcheador
 

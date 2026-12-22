@@ -1,0 +1,37 @@
+CASTLEVANIA BLOODLINES -> SHARP X68000   (version de prueba 4)
+
+COMO SE USA
+  Facil: abre parcheador.html en el navegador y elige tu ROM.
+  O con Python:
+  python3 aplicar_parche.py tu_rom.zip
+  Sale castlevania_x68000.xdf (disquete 2HD autoarrancable). Pon los dos
+  archivos (.py y .bps) en la misma carpeta. Tambien vale cualquier
+  aplicador BPS (Flips, RomPatcher.js) sobre la ROM sin comprimir:
+  Castlevania - Bloodlines (USA), 1 MB, CRC32 FB1EA6DF.
+
+QUE HACE FALTA
+  X68000 con 2 MB de RAM o mas. Desde 10 MHz.
+  Arranca desde la unidad 0.
+
+CONTROLES
+  Teclado: cursores (o 8 2 4 6 del numerico), X = latigo, C o Espacio = salto,
+           Z = objeto, Return o ESC = START.
+  Mando: cruceta; boton 1 = latigo, boton 2 = salto; arriba+abajo = objeto;
+         izquierda+derecha = START. En titulo y menus, los dos botones a la
+         vez tambien son START.
+  En RetroArch activa "Game Focus" (tecla Bloq Despl) para que las teclas
+  lleguen al juego.
+
+LIMITACIONES CONOCIDAS
+  - Musica y efectos FM: el driver original pasado a 68000 sobre el YM2151;
+    el timbre es parecido, no identico. La percusion digital va por ADPCM, y
+    solo suena una muestra a la vez (el original mezcla dos).
+  - Fase 2-1: falta el reflejo del jugador en el agua y se ve una linea
+    morada en la orilla. Fase 5-2: faltan los haces de luz.
+  - A 10 MHz el juego mantiene su velocidad (60 pasos por segundo) en casi
+    todas las zonas, pero en las mas cargadas se dibuja un cuadro de cada
+    dos o tres. Unas pocas (2-7, 3-5, 4-5) bajan a 52-56, y la recarga tras
+    morir tarda mas. A 25 MHz va a 60.
+  - A 10 MHz el scroll por linea se actualiza cada 2 lineas.
+  - Probado en emulador con un arranque de prueba propio; no con la ROM
+    original de Sharp ni en una maquina real.

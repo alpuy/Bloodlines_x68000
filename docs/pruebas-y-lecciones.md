@@ -21,6 +21,34 @@ Cambios hechos al px68k de pruebas:
 | Variables de palabra en dirección impar | Error de dirección del 68000, al compilar |
 | Imagen idéntica entre aplicadores, ROM errónea rechazada | Empaquetado |
 
+### Cómo ejecutarlas
+
+`test/setup.sh` descarga y compila los emuladores en `emu/`. Las pruebas necesitan además
+`numpy` y `pillow`, y la del HTML, Node con Playwright. Construye antes el port con `build.py`.
+
+```bash
+sh test/setup.sh
+```
+
+```bash
+MHZ=10Mhz python3 test/compare.py 0 60 1
+```
+
+```bash
+WALK=1 python3 test/bench.py 10Mhz 5 24 43
+```
+
+```bash
+python3 test/boot_test.py build/game.xdf
+```
+
+```bash
+python3 test/sound_compare.py
+```
+
+`compare.py` recibe zona inicial, final y paso, y deja las capturas en `build/shots`. Con un
+paso de 4 y cuatro inicios distintos se reparte entre cuatro procesos.
+
 ### Interpretar la comparación de imagen
 
 El porcentaje de píxeles distintos sirve para **elegir qué mirar**, no como veredicto. Causas

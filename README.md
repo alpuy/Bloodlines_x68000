@@ -17,6 +17,31 @@ hace falta la ROM original (1 MB, CRC32 `FB1EA6DF`).
 | [Pruebas y lecciones](docs/pruebas-y-lecciones.md) | Cómo verificar un port y qué fallos aparecieron |
 | [Arquitectura de este port](docs/arquitectura.md) | Mapa de memoria, motor, parcheador y direcciones de Bloodlines |
 
+## Construir
+
+Hace falta Python 3 y las binutils cruzadas para 68000 (en Debian o Ubuntu,
+`binutils-m68k-linux-gnu`).
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python3 build.py mi_rom.zip
+```
+
+En `build/` quedan `game.xdf` (disquete autoarrancable), el parche BPS y `parcheador.html`,
+que aplica el parche desde el navegador. La versión de prueba 4 tiene CRC32 `E587BC23`.
+Todo `build/` contiene material derivado del juego: está excluido en `.gitignore`.
+
+| Carpeta | Contenido |
+|---|---|
+| `src/` | Motor para X68000 en ensamblador: vídeo, mandos, sonido y arranque |
+| `tools/` | Análisis de la ROM, traductor de Z80 a 68000, parcheador y empaquetado |
+| `test/` | Comparación con la Mega Drive, velocidad, arranque y sonido |
+
+Controles y requisitos: [tools/LEEME.txt](tools/LEEME.txt). Pruebas: [docs/pruebas-y-lecciones.md](docs/pruebas-y-lecciones.md).
+
 ## Estado
 
 Versión de prueba 4. Probado solo en emulador (px68k) con un arranque propio: **falta

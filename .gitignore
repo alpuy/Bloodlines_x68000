@@ -1,0 +1,11 @@
+# material del juego y resultados: no deben subirse
+build/
+emu/
+*.zip
+*.bin
+*.gen
+*.smd
+*.xdf
+*.pkl
+zdrv.s
+__pycache__/
